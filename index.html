@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kusanagi · s9wm · Tachikoma</title>
-<meta name="description" content="A Wayland desktop built for fast hardware and games: the s9wm compositor, the Kusanagi shell and the Tachikoma file manager.">
-<meta property="og:title" content="Kusanagi · s9wm · Tachikoma">
-<meta property="og:description" content="A Wayland desktop built for fast hardware and games.">
-<meta property="og:image" content="https://sigks19x.github.io/img/s9wm.webp">
+<title>kusanagi · s9wm · tachikoma</title>
+<meta name="description" content="A Wayland desktop for Linux: the s9wm compositor, the Kusanagi shell and the Tachikoma file manager.">
+<meta property="og:title" content="kusanagi · s9wm · tachikoma">
+<meta property="og:description" content="A Wayland desktop for Linux that stays out of the way of games.">
+<meta property="og:image" content="https://sigks19x.github.io/img/bar-float.webp">
 <meta name="theme-color" content="#05090e">
 <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/terminess-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="bar">
-  <a class="ws" href="#top" aria-label="top"><span class="dot on"></span><span class="dot"></span><span class="dot"></span></a>
+  <a class="ws" href="#top" aria-label="back to the top"><span class="dot on"></span><span class="dot"></span><span class="dot"></span></a>
   <nav>
     <a href="#s9wm">s9wm</a>
     <a href="#kusanagi">kusanagi</a>
@@ -29,145 +30,205 @@
 
 <section class="hero">
   <p class="kanji">草薙</p>
-  <h1>A Wayland desktop that keeps out of the way of your games.</h1>
+  <h1>a linux desktop that stays out of the way of your games</h1>
   <p class="lede">
-    Three programs made to fit together: a compositor tuned for high refresh rates and 8 kHz mice,
-    a shell that sits at zero CPU when nothing moves, and a file manager that never makes you wait.
+    s9wm puts windows on the screen, kusanagi draws everything around them, tachikoma handles the
+    files. they are separate programs, but they share one look and one palette, taken from your
+    wallpaper.
   </p>
-  <p class="links">
-    <a class="pill solid" href="#install">install</a>
-    <a class="pill" href="https://github.com/sigks19x">github</a>
-  </p>
-  <figure class="shot wide">
-    <img src="img/s9wm.webp" width="1920" height="1080" alt="s9wm with three tiled terminals under the Kusanagi bar">
+
+  <figure class="stage">
+    <div class="switch" role="tablist" aria-label="bar style">
+      <span class="label">bar</span>
+      <button role="tab" aria-selected="false" data-shot="img/bar-top.webp" data-cap="the default: full width, window list, every module">top</button>
+      <button role="tab" aria-selected="true" data-shot="img/bar-float.webp" data-cap="floating, 62% wide, the clock island showing the track that is playing">floating</button>
+      <button role="tab" aria-selected="false" data-shot="img/bar-bottom.webp" data-cap="a small island at the bottom: workspaces, the track, volume">bottom</button>
+    </div>
+    <img id="stage" src="img/bar-float.webp" width="1920" height="1080" alt="s9wm with two terminals and tachikoma, under kusanagi's bar">
+    <figcaption id="stage-cap">floating, 62% wide, the clock island showing the track that is playing</figcaption>
   </figure>
+
+  <p class="versions">
+    <a href="https://github.com/sigks19x/Kusanagi/releases/tag/v3.2.0">kusanagi 3.2.0</a>
+    <a href="https://github.com/sigks19x/s9wm/releases/tag/v0.2.0">s9wm 0.2.0</a>
+    <a href="https://github.com/sigks19x/Tachikoma/releases/tag/v1.2.0">tachikoma 1.2.0</a>
+    <span>december 2026</span>
+  </p>
 </section>
 
 <section id="s9wm" class="project">
-  <div class="text">
-    <p class="tag">compositor · C · wlroots</p>
-    <h2>s9wm</h2>
-    <p>
-      A tiling compositor with tags instead of workspaces and a dozen layouts. Most of the work
-      went into the parts you feel: the cursor, the frame timing and what happens when a game
-      takes focus.
-    </p>
-    <ul>
-      <li>A real hardware cursor on NVIDIA. Moving the mouse costs a plane move, not a redraw.</li>
-      <li>8 kHz mice batched to 1 ms for hover, while games still get every relative event.</li>
-      <li>Frames start just before the deadline, so the one on screen is as fresh as it can be.</li>
-      <li>Game mode on its own: effects pause, other monitors drop to 30 fps, VRR only where the game is.</li>
-      <li>If the locker crashes, the screen stays locked.</li>
-    </ul>
-    <pre><code><span class="c"># ~/.config/s9wm/config.conf</span>
-gamemode_vrr=1
+  <h2>s9wm <small>the compositor · c, wlroots, scenefx</small></h2>
+  <p class="intro">
+    a tiling compositor with tags instead of workspaces and a dozen layouts. most of the work went
+    into things you notice with a fast mouse and a high refresh rate.
+  </p>
+
+  <dl class="spec">
+    <dt>cursor</dt>
+    <dd>on nvidia the cursor plane only takes linear buffers, so most wlroots compositors fall back
+      to a software cursor and redraw the screen on every move. s9wm writes the cursor to the plane
+      from the cpu. moving the mouse costs nothing.</dd>
+    <dt>8 kHz mice</dt>
+    <dd>hover and hit testing are batched to 1 ms. games still get every relative event, and pending
+      motion is flushed before each click.</dd>
+    <dt>frames</dt>
+    <dd>it measures how long a frame takes and starts drawing just before the deadline. when only
+      the cursor moved, nothing is rendered at all.</dd>
+    <dt>games</dt>
+    <dd>game mode switches on by itself: blur, shadows and animations pause, other monitors drop to
+      30 fps, adaptive sync turns on for the game's monitor only. everything comes back when you
+      leave.</dd>
+    <dt>lock</dt>
+    <dd>if the screen locker crashes, the session stays locked until a new one takes over. the
+      smoke test checks it.</dd>
+  </dl>
+
+  <pre><code><span class="c"># ~/.config/s9wm/config.conf</span>
+gamemode_vrr=1                <span class="c"># adaptive sync, game's monitor only</span>
+vrr_cursor_min_fps=30         <span class="c"># cursor stays smooth when the game dips</span>
 window_rule=game_resolution:1920x1080,app_id:steam_app_.*
-window_rule=max_render_time:4,app_id:cs2</code></pre>
-    <p class="more"><a href="https://github.com/sigks19x/s9wm">sigks19x/s9wm</a> · GPL-3.0</p>
-  </div>
+window_rule=max_render_time:4,app_id:cs2
+
+<span class="p">$</span> s9msg get scanout          <span class="c"># direct scanout or not, and what blocks it</span></code></pre>
+
+  <p class="more"><a href="https://github.com/sigks19x/s9wm">github.com/sigks19x/s9wm</a> · gpl-3.0</p>
 </section>
 
 <section id="kusanagi" class="project">
-  <div class="text">
-    <p class="tag">shell · Rust</p>
-    <h2>Kusanagi</h2>
-    <p>
-      The bar, launcher, control center, notifications, lock screen, overview and dock, with one
-      settings window for all of it. Everything is drawn on the CPU, so no GPU context sits in the
-      background while you play, and animations only draw frames while something moves.
-    </p>
-    <ul>
-      <li>The accent comes from your wallpaper and goes out to GTK, Qt, kitty, foot, btop and more.</li>
-      <li>A game bar on <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>G</kbd> with load, mic, do not disturb and game mode.</li>
-      <li>Every key on one searchable sheet: <kbd>Super</kbd> <kbd>/</kbd>.</li>
-      <li>Every setting is a key in one JSON file, picked up live.</li>
-      <li>Eight languages.</li>
-    </ul>
-    <p class="more"><a href="https://github.com/sigks19x/Kusanagi">sigks19x/Kusanagi</a> · MIT</p>
-  </div>
-  <figure class="shot wide">
-    <img src="img/settings.webp" width="1920" height="1080" alt="Kusanagi's settings window" loading="lazy">
+  <h2>kusanagi <small>the shell · rust</small></h2>
+  <p class="intro">
+    bar, launcher, control center, notifications, lock screen, overview, dock and a settings window
+    for all of it. it draws on the cpu, so there's no gpu context sitting in the background while you
+    play, and animations only draw frames while something moves. idle, it sits at 0% cpu.
+  </p>
+
+  <figure class="shot">
+    <img src="img/settings.webp" width="1920" height="1080" alt="kusanagi's settings window on the colour page" loading="lazy">
   </figure>
   <div class="pair">
-    <figure class="shot"><img src="img/launcher.webp" width="670" height="584" alt="the launcher" loading="lazy"></figure>
-    <figure class="shot"><img src="img/gamebar.webp" width="440" height="650" alt="the game bar" loading="lazy"></figure>
+    <figure class="shot"><img src="img/launcher.webp" width="670" height="584" alt="the launcher" loading="lazy"><figcaption>launcher: apps, clipboard, files, settings, maths</figcaption></figure>
+    <figure class="shot"><img src="img/gamebar.webp" width="440" height="650" alt="the game bar" loading="lazy"><figcaption>game bar, over a game</figcaption></figure>
   </div>
+
+  <div class="keys">
+    <p><kbd>super</kbd><kbd>space</kbd> launcher</p>
+    <p><kbd>super</kbd><kbd>a</kbd> control center</p>
+    <p><kbd>super</kbd><kbd>s</kbd> settings</p>
+    <p><kbd>super</kbd><kbd>tab</kbd> overview</p>
+    <p><kbd>super</kbd><kbd>shift</kbd><kbd>g</kbd> game bar</p>
+    <p><kbd>super</kbd><kbd>/</kbd> every other key</p>
+  </div>
+
+  <p>
+    the accent comes from the wallpaper and goes out to gtk, qt, kitty, foot, btop, firefox menus,
+    starship and cava; programs you didn't tick are left alone. every setting is a key in
+    <code>~/.config/kusanagi/shell.json</code>, picked up the moment you save it. eight languages.
+  </p>
+
+  <p class="more"><a href="https://github.com/sigks19x/Kusanagi">github.com/sigks19x/Kusanagi</a> · mit</p>
 </section>
 
 <section id="tachikoma" class="project">
-  <div class="text">
-    <p class="tag">file manager · C++ · OpenGL ES</p>
-    <h2>Tachikoma</h2>
-    <p>
-      No Qt or GTK underneath. Listing, copying and thumbnails all run off the UI thread, and images
-      are decoded in sandboxed helpers, so a slow disk never freezes the window. It takes Kusanagi's
-      palette the moment it changes and gives every other app its Open and Save dialogs.
-    </p>
-    <ul>
-      <li>Grid, list and columns, tabs and split view, Quick Look.</li>
-      <li>Archives open like folders, encrypted ones too.</li>
-      <li>SFTP, SMB and WebDAV.</li>
-      <li>Undo and redo for nearly every file operation.</li>
-    </ul>
-    <p class="more"><a href="https://github.com/sigks19x/Tachikoma">sigks19x/Tachikoma</a> · MIT</p>
-  </div>
-  <figure class="shot wide">
-    <img src="img/tachikoma.webp" width="1292" height="812" alt="Tachikoma in grid view" loading="lazy">
+  <h2>tachikoma <small>the file manager · c++, opengl es</small></h2>
+  <p class="intro">
+    no qt or gtk underneath. listing, copying and thumbnails run off the ui thread and images are
+    decoded in sandboxed helpers, so a slow disk never freezes the window. it repaints the moment
+    kusanagi's palette changes, and it's the open and save dialog for every other app.
+  </p>
+
+  <figure class="stage small">
+    <div class="switch" role="tablist" aria-label="view">
+      <span class="label">view</span>
+      <button role="tab" aria-selected="true" data-shot="img/tk-grid.webp">grid</button>
+      <button role="tab" aria-selected="false" data-shot="img/tk-list.webp">list</button>
+      <button role="tab" aria-selected="false" data-shot="img/tk-cols.webp">columns</button>
+      <button role="tab" aria-selected="false" data-shot="img/tk-split.webp">split</button>
+    </div>
+    <img src="img/tk-grid.webp" width="1292" height="812" alt="tachikoma in grid view" loading="lazy">
   </figure>
+
+  <p>
+    tabs and split view, quick look, archives that open like folders (encrypted ones too), sftp,
+    smb and webdav, undo for nearly every file operation.
+  </p>
+
+  <p class="more"><a href="https://github.com/sigks19x/Tachikoma">github.com/sigks19x/Tachikoma</a> · mit</p>
 </section>
 
 <section id="install" class="install">
-  <h2>Install</h2>
-  <p>In this order. Each one also works on its own.</p>
+  <h2>install</h2>
+  <p>in this order. each one also works without the others.</p>
 
   <h3><span class="n">1</span> s9wm</h3>
-  <p>Needs wlroots 0.20 and scenefx 0.5.</p>
+  <p>needs wlroots 0.20 and scenefx 0.5.</p>
   <pre><code>git clone https://github.com/sigks19x/s9wm
 cd s9wm
 meson setup build --prefix=/usr
 ninja -C build
 sudo ninja -C build install</code></pre>
 
-  <h3><span class="n">2</span> Kusanagi</h3>
-  <p>Needs Rust. Installs into your home folder, no root.</p>
+  <h3><span class="n">2</span> kusanagi</h3>
+  <p>needs rust. goes into your home folder, no root.</p>
   <pre><code>git clone https://github.com/sigks19x/Kusanagi
 cd Kusanagi
 ./install.sh</code></pre>
-  <p>Then hook it into s9wm:</p>
-  <pre><code>cp examples/kusanagi.conf ~/.config/s9wm/   <span class="c"># from the s9wm folder</span>
+  <p>then hook it into s9wm, from the s9wm folder:</p>
+  <pre><code>cp examples/kusanagi.conf ~/.config/s9wm/
 echo 'source=~/.config/s9wm/kusanagi.conf' &gt;&gt; ~/.config/s9wm/config.conf</code></pre>
 
-  <h3><span class="n">3</span> Tachikoma</h3>
+  <h3><span class="n">3</span> tachikoma</h3>
   <pre><code>git clone https://github.com/sigks19x/Tachikoma
 cd Tachikoma
 meson setup build --buildtype=release
 meson compile -C build
 sudo meson install -C build</code></pre>
 
-  <p>Log out, pick s9wm, and Kusanagi's first-run setup takes it from there.</p>
+  <p>log out, pick s9wm, and kusanagi's first-run setup takes it from there.</p>
 </section>
 
 </main>
 
 <footer>
-  <p>made by <a href="https://github.com/sigks19x">sigks19x</a></p>
+  <p>
+    <a href="https://github.com/sigks19x">sigks19x</a> ·
+    <a href="https://github.com/sigks19x/sigks19x.github.io">source of this page</a> ·
+    every screenshot here is a real build
+  </p>
 </footer>
 
 <script>
   // the bar's clock, like the real one
-  const c = document.getElementById("clock");
+  const clock = document.getElementById("clock");
   const tick = () => {
-    const d = new Date();
-    c.textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    clock.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
   };
   tick();
   setInterval(tick, 10000);
 
-  // copy a code block on click
+  // the pill switches swap the picture below them
+  document.querySelectorAll(".stage").forEach((stage) => {
+    const img = stage.querySelector("img");
+    const cap = stage.querySelector("figcaption");
+    const tabs = stage.querySelectorAll(".switch button");
+    tabs.forEach((b) => {
+      new Image().src = b.dataset.shot; // warm the cache so the swap is instant
+      b.addEventListener("click", () => {
+        tabs.forEach((t) => t.setAttribute("aria-selected", t === b ? "true" : "false"));
+        img.classList.add("swap");
+        setTimeout(() => {
+          img.src = b.dataset.shot;
+          if (cap && b.dataset.cap) cap.textContent = b.dataset.cap;
+          img.classList.remove("swap");
+        }, 140);
+      });
+    });
+  });
+
+  // copy a code block on click, without the comments
   document.querySelectorAll("pre").forEach((p) => {
     p.title = "click to copy";
     p.addEventListener("click", () => {
-      const t = p.innerText.split("\n").map((l) => l.replace(/\s+#.*$/, "")).join("\n");
+      const t = p.innerText.split("\n").map((l) => l.replace(/\s+#.*$/, "").replace(/^\$ /, "")).join("\n").trim();
       navigator.clipboard?.writeText(t).then(() => {
         p.classList.add("copied");
         setTimeout(() => p.classList.remove("copied"), 900);
